@@ -1,10 +1,33 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
-import app from '../dist/secret-santa/server/server.mjs';
+import { spawn } from 'node:child_process';
 
-const server = app.listen(0, '127.0.0.1');
-await new Promise(resolve => server.once('listening', resolve));
-const origin = `http://127.0.0.1:${server.address().port}`;
+let origin = process.env.BASE_URL;
+let serverProc;
+
+if (!origin) {
+  const port = 18787;
+  origin = `http://127.0.0.1:${port}`;
+  serverProc = spawn('npx', ['wrangler', 'dev', '--port', String(port)], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('wrangler dev timed out')), 30000);
+    const onData = (chunk) => {
+      if (chunk.toString().includes(`http://localhost:${port}`)) {
+        clearTimeout(timer);
+        resolve();
+      }
+    };
+    serverProc.stdout.on('data', onData);
+    serverProc.stderr.on('data', onData);
+    serverProc.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`wrangler dev exited early with code ${code}`));
+    });
+  });
+}
+
 try {
   const translation = await fetch(`${origin}/assets/i18n/en.json`);
   assert.equal(translation.status, 200);
@@ -41,5 +64,7 @@ try {
   assert.equal(reveal.headers.get('cache-control'), 'private, no-store');
   console.log('Passed: CDN cache headers, reveal cache privacy, malformed language inputs, missing assets, all nine SSR languages, wildcard Accept-Language.');
 } finally {
-  await new Promise(resolve => server.close(resolve));
+  if (serverProc) {
+    serverProc.kill('SIGTERM');
+  }
 }

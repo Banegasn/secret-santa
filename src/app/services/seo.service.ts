@@ -39,8 +39,12 @@ export class SEOService {
 
     // During SSR, try to get URL from REQUEST
     if (isPlatformServer(this.#platformId) && this.#request) {
-      const protocol = (this.#request as any).protocol || 'https';
-      const host = (this.#request as any).headers?.host || '';
+      const req = this.#request as any;
+      if (typeof req.url === 'string' && /^https?:\/\//.test(req.url)) {
+        return new URL(req.url).origin;
+      }
+      const protocol = req.protocol || 'https';
+      const host = req.headers?.host || '';
       if (host) {
         return `${protocol}://${host}`;
       }
@@ -57,6 +61,9 @@ export class SEOService {
     // During SSR, construct URL from REQUEST
     if (isPlatformServer(this.#platformId) && this.#request) {
       const req = this.#request as any;
+      if (typeof req.url === 'string' && /^https?:\/\//.test(req.url)) {
+        return req.url;
+      }
       const protocol = req.protocol || 'https';
       const host = req.headers?.host || '';
       const originalUrl = req.originalUrl || req.url || '/';

@@ -1,13 +1,32 @@
-import { provideServerRendering } from '@angular/ssr';
-import { ApplicationConfig, inject, mergeApplicationConfig, provideAppInitializer, TransferState } from '@angular/core';
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { ApplicationConfig, inject, mergeApplicationConfig, provideAppInitializer, REQUEST_CONTEXT, TransferState } from '@angular/core';
 import { appConfig } from './app.config';
+import { serverRoutes } from './app.routes.server';
 import { INITIAL_LANGUAGE, Language, Translations, TRANSLATIONS_STATE, TranslationService } from './services/translation.service';
 import { normalizeLanguage } from './services/language';
 import { SSR_HL_PARAM } from './tokens/ssr-hl-param.token';
+import en from '../assets/i18n/en.json';
+import es from '../assets/i18n/es.json';
+import fr from '../assets/i18n/fr.json';
+import de from '../assets/i18n/de.json';
+import it from '../assets/i18n/it.json';
+import pt from '../assets/i18n/pt.json';
+import ja from '../assets/i18n/ja.json';
+import nl from '../assets/i18n/nl.json';
+import pl from '../assets/i18n/pl.json';
 
-// Factory function to preload translations on server
+const BUNDLED_TRANSLATIONS: Record<Language, Translations> = {
+  en,
+  es,
+  fr,
+  de,
+  it,
+  pt,
+  ja,
+  nl,
+  pl,
+};
+
 function preloadTranslationsFactory(
   translationService: TranslationService,
   transferState: TransferState
@@ -16,38 +35,32 @@ function preloadTranslationsFactory(
     try {
       const hlParam = inject(SSR_HL_PARAM, { optional: true });
       const lang = normalizeLanguage(hlParam);
+      const translations = BUNDLED_TRANSLATIONS[lang];
 
-      // Try common paths for translation files
-      const possiblePaths = [
-        join(process.cwd(), 'dist', 'secret-santa', 'browser', 'assets', 'i18n'),
-        join(process.cwd(), 'browser', 'assets', 'i18n'),
-        join(process.cwd(), 'src', 'assets', 'i18n'),
-      ];
-
-      for (const basePath of possiblePaths) {
-        try {
-          const langPath = join(basePath, `${lang}.json`);
-          const translations = JSON.parse(readFileSync(langPath, 'utf-8'));
-          translationService.loadTranslations(lang, translations);
-          transferState.set(INITIAL_LANGUAGE, lang);
-          transferState.set(TRANSLATIONS_STATE, { [lang]: translations } as Record<Language, Translations>);
-          return;
-        } catch {
-          continue;
-        }
+      if (translations) {
+        translationService.loadTranslations(lang, translations);
+        transferState.set(INITIAL_LANGUAGE, lang);
+        transferState.set(TRANSLATIONS_STATE, { [lang]: translations } as Record<Language, Translations>);
+        return;
       }
 
       console.warn(`[SSR] Could not find ${lang} translation file, browser will load it`);
     } catch (error) {
       console.error('[SSR] Could not preload translations:', error);
-      // Don't throw - let browser handle translations
     }
   };
 }
 
 const serverConfig: ApplicationConfig = {
   providers: [
-    provideServerRendering(),
+    provideServerRendering(withRoutes(serverRoutes)),
+    {
+      provide: SSR_HL_PARAM,
+      useFactory: () => {
+        const ctx = inject(REQUEST_CONTEXT, { optional: true }) as { hlParam?: string } | null;
+        return ctx?.hlParam;
+      },
+    },
     provideAppInitializer(() => {
       const translationService = inject(TranslationService);
       const transferState = inject(TransferState);

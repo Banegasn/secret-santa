@@ -1,12 +1,13 @@
 {
   "name": "secret-santa",
   "version": "0.0.0",
+  "type": "module",
   "scripts": {
     "ng": "ng",
-    "start": "node dist/secret-santa/server/server.mjs",
+    "start": "wrangler dev",
     "start:dev": "ng serve",
-    "start:prod": "node dist/secret-santa/server/server.mjs",
     "build": "ng build",
+    "deploy": "npm run build && wrangler deploy",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ssr": "node tests/ssr-security.mjs"
@@ -22,7 +23,6 @@
     "@angular/platform-server": "^22.2.4",
     "@angular/router": "^22.2.4",
     "@angular/ssr": "^22.2.6",
-    "express": "^4.18.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -30,7 +30,6 @@
     "@angular-devkit/build-angular": "^22.2.6",
     "@angular/cli": "^22.2.6",
     "@angular/compiler-cli": "^22.2.4",
-    "@types/express": "^4.17.17",
     "@types/jasmine": "~5.1.0",
     "@types/node": "^26.0.0",
     "istanbul-lib-instrument": "^6.0.3",
@@ -40,7 +39,8 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": "26.13.0"
