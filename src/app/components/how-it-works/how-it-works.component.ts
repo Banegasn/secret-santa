@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { SEOService } from '../../services/seo.service';
@@ -13,18 +13,22 @@ import { TranslationService } from '../../services/translation.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './how-it-works.component.css'
 })
-export class HowItWorksComponent implements OnInit {
+export class HowItWorksComponent {
   readonly #router = inject(Router);
   readonly #seoService = inject(SEOService);
   readonly #translationService = inject(TranslationService);
 
-  ngOnInit(): void {
-    const title = this.#translationService.translate('howItWorks.seoTitle');
-    const description = this.#translationService.translate('howItWorks.seoDescription');
+  constructor() {
+    effect(() => {
+      if (Object.keys(this.#translationService.t()).length > 0) {
+        const title = this.#translationService.translate('howItWorks.seoTitle');
+        const description = this.#translationService.translate('howItWorks.seoDescription');
 
-    this.#seoService.updateSEO({
-      title,
-      description
+        this.#seoService.updateSEO({
+          title,
+          description
+        });
+      }
     });
   }
 

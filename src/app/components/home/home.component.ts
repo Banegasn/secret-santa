@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, effect, ElementRef, inject, OnInit, PLATFORM_ID, signal, viewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { Component, effect, ElementRef, inject, PLATFORM_ID, signal, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -15,7 +15,7 @@ import { TranslationService } from '../../services/translation.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './home.component.css'
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent {
   readonly #secretSantaService = inject(SecretSantaService);
   readonly #router = inject(Router);
   readonly #seoService = inject(SEOService);
@@ -30,6 +30,12 @@ export class HomeComponent implements OnInit {
   private focusIndex = signal<number | null>(null);
 
   constructor() {
+    effect(() => {
+      if (Object.keys(this.#translationService.t()).length > 0) {
+        this.#seoService.setHomePageSEO();
+      }
+    });
+
     // Watch for changes to focus inputs
     effect(() => {
       const inputElements = this.inputs();
@@ -55,11 +61,6 @@ export class HomeComponent implements OnInit {
         }
       }
     });
-  }
-
-  ngOnInit(): void {
-    // Set SEO for home page
-    this.#seoService.setHomePageSEO();
   }
 
   addName(): void {
